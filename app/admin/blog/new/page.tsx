@@ -15,9 +15,6 @@ export default function NewBlogPost() {
     const [loading, setLoading] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
     const [user, setUser] = useState<any>(null);
-    const [categories, setCategories] = useState<any[]>([]);
-    const [authors, setAuthors] = useState<string[]>([]);
-    const [existingTags, setExistingTags] = useState<string[]>([]);
     const [formData, setFormData] = useState({
         title: "",
         slug: "",
@@ -27,17 +24,7 @@ export default function NewBlogPost() {
         featured_image: "",
         category: "",
         tags: "",
-        published: false, // Default to draft - user can publish when ready
-        // SEO Fields
-        meta_title: "",
-        meta_description: "",
-        meta_keywords: "",
-        canonical_url: "",
-        og_title: "",
-        og_description: "",
-        og_image: "",
-        og_type: "article",
-        schema_markup: "",
+        published: true, // Default to published so posts show up immediately
     });
 
     useEffect(() => {
@@ -48,47 +35,6 @@ export default function NewBlogPost() {
                 if (data.success) {
                     setUser(data.data.user);
                     setFormData(prev => ({ ...prev, author: data.data.user.name }));
-                }
-            })
-            .catch(console.error);
-        
-        // Fetch categories
-        fetch('/api/cms/categories?content_type=blog')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    setCategories(data.data || []);
-                }
-            })
-            .catch(console.error);
-        
-        // Fetch existing authors
-        fetch('/api/cms/blog?published=true')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success && data.data) {
-                    const authors = data.data.map((p: any) => p.author).filter((a: any): a is string => typeof a === 'string' && Boolean(a));
-                    const uniqueAuthors: string[] = Array.from(new Set(authors));
-                    setAuthors(uniqueAuthors);
-                }
-            })
-            .catch(console.error);
-        
-        // Fetch existing tags
-        fetch('/api/cms/blog?published=true')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success && data.data) {
-                    const tagStrings = data.data
-                        .map((p: any) => p.tags)
-                        .filter((t: any): t is string => typeof t === 'string' && Boolean(t));
-                    const allTags: string[] = tagStrings
-                        .join(',')
-                        .split(',')
-                        .map((t: string) => t.trim())
-                        .filter((t: string): t is string => Boolean(t));
-                    const uniqueTags: string[] = Array.from(new Set(allTags));
-                    setExistingTags(uniqueTags);
                 }
             })
             .catch(console.error);
@@ -118,55 +64,20 @@ export default function NewBlogPost() {
                     ...formData,
                     title: formData.title.trim(),
                     slug: formData.slug.trim(),
-                    published: formData.published, // Use the current published state
-                    publish_date: formData.published ? new Date().toISOString() : null,
+                    publish_date: new Date().toISOString(),
                 }),
             });
 
-            // Get response text first (can only read response body once)
-            const responseText = await res.text();
-            
-            // Log response details for debugging
-            console.log('Response status:', res.status);
-            console.log('Response headers:', Object.fromEntries(res.headers.entries()));
-            console.log('Response text length:', responseText.length);
-            console.log('Response text preview:', responseText.substring(0, 500));
-            
-            // Check if response is empty
-            if (!responseText || responseText.trim().length === 0) {
-                console.error('Empty response from server');
-                throw new Error(`Server returned empty response (Status: ${res.status} ${res.statusText})`);
-            }
-            
-            // Check if response is JSON
-            const contentType = res.headers.get('content-type');
-            const isJson = contentType?.includes('application/json');
-            
-            if (!isJson) {
-                console.error('Non-JSON response:', responseText);
-                throw new Error(`Server returned non-JSON response (Status: ${res.status}): ${responseText.substring(0, 200)}`);
-            }
-
-            // Parse JSON response
-            let data;
-            try {
-                data = JSON.parse(responseText);
-            } catch (parseError: any) {
-                console.error('Failed to parse JSON response:', parseError);
-                console.error('Response text:', responseText);
-                throw new Error(`Invalid JSON response from server (Status: ${res.status}): ${responseText.substring(0, 200)}`);
-            }
-
-            if (res.ok && data.success) {
+            if (res.ok) {
                 router.push("/admin/blog");
             } else {
+                const data = await res.json();
                 alert(`Failed to create post: ${data.error || 'Unknown error'}`);
                 console.error('Post creation failed:', data);
             }
         } catch (error) {
             console.error('Error creating post:', error);
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-            alert(`Error creating post: ${errorMessage}`);
+            alert(`Error creating post: ${error instanceof Error ? error.message : 'Unknown error'}`);
         } finally {
             setLoading(false);
         }
@@ -274,31 +185,8 @@ export default function NewBlogPost() {
                             >
                                 Cancel
                             </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                    const previewUrl = `/admin/blog/preview/${formData.slug || 'new'}`;
-                                    window.open(previewUrl, '_blank');
-                                }}
-                                disabled={!formData.title}
-                            >
-                                Preview
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={async (e) => {
-                                    e.preventDefault();
-                                    setFormData(prev => ({ ...prev, published: false }));
-                                    await handleSubmit(e as any);
-                                }}
-                                disabled={loading}
-                            >
-                                {loading ? "Saving..." : "Save Draft"}
-                            </Button>
                             <Button onClick={handleSubmit} disabled={loading}>
-                                {loading ? "Publishing..." : "Publish"}
+                                {loading ? "Publishing..." : formData.published ? "Publish" : "Save Draft"}
                             </Button>
                         </div>
                     </div>
@@ -483,192 +371,30 @@ export default function NewBlogPost() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label className="text-sm">Author</Label>
-                                    <div className="relative">
-                                        <Input
-                                            list="authors-list"
-                                            value={formData.author}
-                                            onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                                            placeholder="Your name"
-                                        />
-                                        <datalist id="authors-list">
-                                            {authors.map((author, idx) => (
-                                                <option key={idx} value={author} />
-                                            ))}
-                                        </datalist>
-                                    </div>
-                                    {authors.length > 0 && (
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            Or select from existing authors above
-                                        </p>
-                                    )}
+                                    <Input
+                                        value={formData.author}
+                                        onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+                                        placeholder="Your name"
+                                    />
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label className="text-sm">Category</Label>
-                                    <select
+                                    <Input
                                         value={formData.category}
                                         onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                        className="w-full px-3 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-                                    >
-                                        <option value="">Select or type new category</option>
-                                        {categories.map((cat) => (
-                                            <option key={cat.id} value={cat.name}>
-                                                {cat.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {formData.category && !categories.find(c => c.name === formData.category) && (
-                                        <p className="text-xs text-muted-foreground mt-1">
-                                            New category will be created
-                                        </p>
-                                    )}
+                                        placeholder="Technology, AI, etc."
+                                    />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
                                 <Label className="text-sm">Tags</Label>
-                                <div className="relative">
-                                    <Input
-                                        list="tags-list"
-                                        value={formData.tags}
-                                        onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                                        placeholder="ai, machine-learning, technology"
-                                    />
-                                    <datalist id="tags-list">
-                                        {existingTags.map((tag, idx) => (
-                                            <option key={idx} value={tag} />
-                                        ))}
-                                    </datalist>
-                                </div>
-                                {existingTags.length > 0 && (
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        <span className="text-xs text-muted-foreground">Suggestions:</span>
-                                        {existingTags.slice(0, 10).map((tag, idx) => (
-                                            <button
-                                                key={idx}
-                                                type="button"
-                                                onClick={() => {
-                                                    const currentTags = formData.tags ? formData.tags.split(',').map(t => t.trim()) : [];
-                                                    if (!currentTags.includes(tag)) {
-                                                        setFormData({ 
-                                                            ...formData, 
-                                                            tags: [...currentTags, tag].join(', ') 
-                                                        });
-                                                    }
-                                                }}
-                                                className="text-xs px-2 py-1 bg-muted hover:bg-muted/80 rounded-md"
-                                            >
-                                                + {tag}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* SEO Settings */}
-                        <div className="pt-8 border-t space-y-6">
-                            <h3 className="text-sm font-semibold">SEO Settings</h3>
-                            
-                            <div className="space-y-4">
-                                <div>
-                                    <Label htmlFor="meta_title">Meta Title</Label>
-                                    <Input
-                                        id="meta_title"
-                                        value={formData.meta_title}
-                                        onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
-                                        placeholder="SEO page title (defaults to post title if empty)"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="meta_description">Meta Description</Label>
-                                    <Textarea
-                                        id="meta_description"
-                                        value={formData.meta_description}
-                                        onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
-                                        placeholder="SEO meta description (defaults to excerpt if empty)"
-                                        rows={3}
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="meta_keywords">Meta Keywords</Label>
-                                    <Input
-                                        id="meta_keywords"
-                                        value={formData.meta_keywords}
-                                        onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
-                                        placeholder="keyword1, keyword2, keyword3"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="canonical_url">Canonical URL</Label>
-                                    <Input
-                                        id="canonical_url"
-                                        value={formData.canonical_url}
-                                        onChange={(e) => setFormData({ ...formData, canonical_url: e.target.value })}
-                                        placeholder="https://yourdomain.com/blog/post-slug"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div className="pt-4 border-t">
-                                    <h4 className="text-sm font-semibold mb-4">Open Graph (Social Sharing)</h4>
-                                    <div className="space-y-4">
-                                        <div>
-                                            <Label htmlFor="og_title">OG Title</Label>
-                                            <Input
-                                                id="og_title"
-                                                value={formData.og_title}
-                                                onChange={(e) => setFormData({ ...formData, og_title: e.target.value })}
-                                                placeholder="Social sharing title"
-                                                className="mt-2"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Label htmlFor="og_description">OG Description</Label>
-                                            <Textarea
-                                                id="og_description"
-                                                value={formData.og_description}
-                                                onChange={(e) => setFormData({ ...formData, og_description: e.target.value })}
-                                                placeholder="Social sharing description"
-                                                rows={2}
-                                                className="mt-2"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Label htmlFor="og_image">OG Image URL</Label>
-                                            <Input
-                                                id="og_image"
-                                                value={formData.og_image}
-                                                onChange={(e) => setFormData({ ...formData, og_image: e.target.value })}
-                                                placeholder="https://yourdomain.com/image.jpg"
-                                                className="mt-2"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="pt-4 border-t">
-                                    <Label htmlFor="schema_markup">Schema Markup (JSON-LD)</Label>
-                                    <Textarea
-                                        id="schema_markup"
-                                        value={formData.schema_markup}
-                                        onChange={(e) => setFormData({ ...formData, schema_markup: e.target.value })}
-                                        placeholder='{"@context":"https://schema.org","@type":"BlogPosting",...}'
-                                        rows={6}
-                                        className="mt-2 font-mono text-xs"
-                                    />
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                        Optional: Add custom JSON-LD structured data for enhanced SEO
-                                    </p>
-                                </div>
+                                <Input
+                                    value={formData.tags}
+                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                                    placeholder="ai, machine-learning, technology"
+                                />
                             </div>
                         </div>
 

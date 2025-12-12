@@ -13,28 +13,31 @@ export const BlogPostSchema = z.object({
   tags: z.string().optional(),
   published: z.boolean().default(false),
   publish_date: z.string().optional(),
-  scheduled_publish_date: z.string().optional(),
-  // SEO Fields
-  meta_title: z.string().optional(),
-  meta_description: z.string().optional(),
-  meta_keywords: z.string().optional(),
-  canonical_url: z.string().optional(),
-  og_title: z.string().optional(),
-  og_description: z.string().optional(),
-  og_image: z.string().optional(),
-  og_type: z.string().optional(),
-  schema_markup: z.string().optional(),
-  custom_tracking_script: z.string().optional(),
 });
 
 export type BlogPost = z.infer<typeof BlogPostSchema>;
+
+// Service Schema
+export const ServiceSchema = z.object({
+  id: z.number().optional(),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  content: z.string().optional(),
+  icon: z.string().optional(),
+  featured_image: z.string().optional(),
+  price: z.string().optional(),
+  features: z.string().optional(),
+  published: z.boolean().default(false),
+});
+
+export type Service = z.infer<typeof ServiceSchema>;
 
 // Team Member Schema
 export const TeamMemberSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(1),
   position: z.string().optional(),
-  qualification: z.string().optional(),
   bio: z.string().optional(),
   image: z.string().optional(),
   email: z.string().email().optional(),

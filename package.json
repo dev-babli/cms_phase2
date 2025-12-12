@@ -17,8 +17,6 @@
     "docker:stop": "docker-compose down",
     "db:init": "node scripts/init-db.js",
     "db:seed": "node scripts/seed.js",
-    "db:migrate": "node scripts/run-migrations.js",
-    "db:add-scheduled-date": "node scripts/add-scheduled-publish-date.js",
     "setup": "npm run db:init && npm run db:seed"
   },
   "dependencies": {

@@ -61,29 +61,15 @@ export async function POST(request: NextRequest) {
         },
       }
     );
-  } catch (error: any) {
-    console.error('Error creating team member:', error);
-    const errorMessage = error?.message || 'Failed to create team member';
-    const errorDetails = process.env.NODE_ENV === 'development' ? {
-      message: error?.message,
-      code: error?.code,
-      detail: error?.detail,
-      hint: error?.hint
-    } : undefined;
-    
+  } catch (error) {
     return NextResponse.json(
-      { 
-        success: false, 
-        error: errorMessage,
-        details: errorDetails
-      },
+      { success: false, error: 'Failed to create team member' },
       {
         status: 500,
         headers: {
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-          'Content-Type': 'application/json',
         },
       }
     );

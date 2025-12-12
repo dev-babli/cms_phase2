@@ -3,11 +3,10 @@ import { ebooks } from '@/lib/cms/api';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params;
-    await ebooks.incrementDownload(parseInt(id));
+    await ebooks.incrementDownload(parseInt(params.id));
     return NextResponse.json(
       { success: true },
       { headers: { 'Access-Control-Allow-Origin': '*' } }

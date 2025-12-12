@@ -274,21 +274,21 @@ export default function NewCaseStudy() {
                             <div>
                                 <Label htmlFor="challenge">Challenge</Label>
                                 <RichTextEditor
-                                    content={formData.challenge}
+                                    value={formData.challenge}
                                     onChange={(content) => setFormData({ ...formData, challenge: content })}
                                 />
                             </div>
                             <div>
                                 <Label htmlFor="solution">Solution</Label>
                                 <RichTextEditor
-                                    content={formData.solution}
+                                    value={formData.solution}
                                     onChange={(content) => setFormData({ ...formData, solution: content })}
                                 />
                             </div>
                             <div>
                                 <Label htmlFor="results">Results</Label>
                                 <RichTextEditor
-                                    content={formData.results}
+                                    value={formData.results}
                                     onChange={(content) => setFormData({ ...formData, results: content })}
                                 />
                             </div>
@@ -305,7 +305,7 @@ export default function NewCaseStudy() {
                             <div>
                                 <Label htmlFor="content">Full Content (WYSIWYG)</Label>
                                 <RichTextEditor
-                                    content={formData.content}
+                                    value={formData.content}
                                     onChange={(content) => setFormData({ ...formData, content })}
                                 />
                             </div>

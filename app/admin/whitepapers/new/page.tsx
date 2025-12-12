@@ -254,7 +254,7 @@ export default function NewWhitepaper() {
                             <div>
                                 <Label htmlFor="content">Content Summary (WYSIWYG)</Label>
                                 <RichTextEditor
-                                    content={formData.content}
+                                    value={formData.content}
                                     onChange={(content) => setFormData({ ...formData, content })}
                                 />
                             </div>

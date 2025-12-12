@@ -20,8 +20,6 @@ export default function EditBlogPost({ params }: PageProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [userRole, setUserRole] = useState<string>('viewer');
-    const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         title: "",
         slug: "",
@@ -32,34 +30,11 @@ export default function EditBlogPost({ params }: PageProps) {
         category: "",
         tags: "",
         published: false,
-        // SEO Fields
-        meta_title: "",
-        meta_description: "",
-        meta_keywords: "",
-        canonical_url: "",
-        og_title: "",
-        og_description: "",
-        og_image: "",
-        og_type: "article",
-        schema_markup: "",
     });
 
     useEffect(() => {
-        fetchUserRole();
         fetchPost();
     }, []);
-
-    const fetchUserRole = async () => {
-        try {
-            const res = await fetch("/api/auth/me");
-            const data = await res.json();
-            if (data.success && data.data?.user) {
-                setUserRole(data.data.user.role || 'viewer');
-            }
-        } catch (error) {
-            console.error("Failed to fetch user role:", error);
-        }
-    };
 
     const fetchPost = async () => {
         try {
@@ -72,30 +47,6 @@ export default function EditBlogPost({ params }: PageProps) {
             alert("Failed to load post");
         } finally {
             setLoading(false);
-        }
-    };
-
-    const handleSubmitForReview = async () => {
-        if (!confirm("Submit this post for editor/admin review?")) return;
-
-        setSubmitting(true);
-        try {
-            const res = await fetch(`/api/cms/blog/${unwrappedParams.id}/submit-review`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-            });
-
-            const data = await res.json();
-            if (res.ok && data.success) {
-                alert(data.message || "Post submitted for review successfully!");
-                router.push("/admin/blog");
-            } else {
-                alert(data.error || "Failed to submit for review");
-            }
-        } catch (error) {
-            alert("Error submitting for review");
-        } finally {
-            setSubmitting(false);
         }
     };
 
@@ -254,125 +205,18 @@ export default function EditBlogPost({ params }: PageProps) {
                                 />
                             </div>
 
-                            {/* SEO Settings */}
-                            <div className="pt-6 border-t space-y-4">
-                                <h3 className="text-lg font-semibold">SEO Settings</h3>
-
-                                <div>
-                                    <Label htmlFor="meta_title">Meta Title</Label>
-                                    <Input
-                                        id="meta_title"
-                                        value={formData.meta_title || ""}
-                                        onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
-                                        placeholder="SEO page title"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="meta_description">Meta Description</Label>
-                                    <Textarea
-                                        id="meta_description"
-                                        value={formData.meta_description || ""}
-                                        onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
-                                        placeholder="SEO meta description"
-                                        rows={3}
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="meta_keywords">Meta Keywords</Label>
-                                    <Input
-                                        id="meta_keywords"
-                                        value={formData.meta_keywords || ""}
-                                        onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
-                                        placeholder="keyword1, keyword2, keyword3"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="canonical_url">Canonical URL</Label>
-                                    <Input
-                                        id="canonical_url"
-                                        value={formData.canonical_url || ""}
-                                        onChange={(e) => setFormData({ ...formData, canonical_url: e.target.value })}
-                                        placeholder="https://yourdomain.com/blog/post-slug"
-                                        className="mt-2"
-                                    />
-                                </div>
-
-                                <div className="pt-4 border-t">
-                                    <h4 className="text-sm font-semibold mb-4">Open Graph (Social Sharing)</h4>
-                                    <div className="space-y-4">
-                                        <div>
-                                            <Label htmlFor="og_title">OG Title</Label>
-                                            <Input
-                                                id="og_title"
-                                                value={formData.og_title || ""}
-                                                onChange={(e) => setFormData({ ...formData, og_title: e.target.value })}
-                                                placeholder="Social sharing title"
-                                                className="mt-2"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Label htmlFor="og_description">OG Description</Label>
-                                            <Textarea
-                                                id="og_description"
-                                                value={formData.og_description || ""}
-                                                onChange={(e) => setFormData({ ...formData, og_description: e.target.value })}
-                                                placeholder="Social sharing description"
-                                                rows={2}
-                                                className="mt-2"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Label htmlFor="og_image">OG Image URL</Label>
-                                            <Input
-                                                id="og_image"
-                                                value={formData.og_image || ""}
-                                                onChange={(e) => setFormData({ ...formData, og_image: e.target.value })}
-                                                placeholder="https://yourdomain.com/image.jpg"
-                                                className="mt-2"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="pt-4 border-t">
-                                    <Label htmlFor="schema_markup">Schema Markup (JSON-LD)</Label>
-                                    <Textarea
-                                        id="schema_markup"
-                                        value={formData.schema_markup || ""}
-                                        onChange={(e) => setFormData({ ...formData, schema_markup: e.target.value })}
-                                        placeholder='{"@context":"https://schema.org","@type":"BlogPosting",...}'
-                                        rows={6}
-                                        className="mt-2 font-mono text-xs"
-                                    />
-                                    <p className="text-xs text-muted-foreground mt-1">
-                                        Optional: Add custom JSON-LD structured data for enhanced SEO
-                                    </p>
-                                </div>
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="published"
+                                    checked={formData.published}
+                                    onCheckedChange={(checked) =>
+                                        setFormData({ ...formData, published: !!checked })
+                                    }
+                                />
+                                <Label htmlFor="published" className="cursor-pointer">
+                                    Published
+                                </Label>
                             </div>
-
-                            {/* Publish checkbox - only show for editors and admins */}
-                            {(userRole === 'editor' || userRole === 'admin') && (
-                                <div className="flex items-center space-x-2">
-                                    <Checkbox
-                                        id="published"
-                                        checked={formData.published}
-                                        onCheckedChange={(checked) =>
-                                            setFormData({ ...formData, published: !!checked })
-                                        }
-                                    />
-                                    <Label htmlFor="published" className="cursor-pointer">
-                                        Published
-                                    </Label>
-                                </div>
-                            )}
 
                             <div className="flex items-center gap-4 pt-6 border-t">
                                 <Button
@@ -383,20 +227,6 @@ export default function EditBlogPost({ params }: PageProps) {
                                 >
                                     {saving ? "Saving..." : "Save Changes"}
                                 </Button>
-
-                                {/* Submit for Review button - only for authors */}
-                                {userRole === 'author' && (
-                                    <Button
-                                        type="button"
-                                        size="lg"
-                                        disabled={submitting}
-                                        onClick={handleSubmitForReview}
-                                        className="bg-blue-600 hover:bg-blue-700 text-white"
-                                    >
-                                        {submitting ? "Submitting..." : "Submit for Review"}
-                                    </Button>
-                                )}
-
                                 <Link href="/admin/blog">
                                     <Button type="button" variant="outline" size="lg">
                                         Cancel

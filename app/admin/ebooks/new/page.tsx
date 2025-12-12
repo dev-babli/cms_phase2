@@ -252,7 +252,7 @@ export default function NewEbook() {
                             <div>
                                 <Label htmlFor="content">Content (WYSIWYG)</Label>
                                 <RichTextEditor
-                                    content={formData.content}
+                                    value={formData.content}
                                     onChange={(content) => setFormData({ ...formData, content })}
                                 />
                             </div>

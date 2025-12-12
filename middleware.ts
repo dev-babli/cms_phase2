@@ -4,8 +4,8 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Allow auth pages and API routes to pass through
-  if (pathname.startsWith('/auth/') || pathname.startsWith('/api/')) {
+  // Allow auth pages to pass through
+  if (pathname.startsWith('/auth/')) {
     return NextResponse.next();
   }
   
@@ -20,8 +20,7 @@ export function middleware(request: NextRequest) {
     // Simple check: if no token exists, redirect to login
     // Actual token validation happens in API routes (Node.js runtime)
     if (!supabaseToken && !legacyToken) {
-      const loginUrl = new URL('/auth/login', request.url);
-      return NextResponse.redirect(loginUrl);
+      return NextResponse.redirect(new URL('/auth/login', request.url));
     }
     
     // Token exists, let the request through

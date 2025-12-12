@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-// Route segment config - ensure this route is dynamic
-export const dynamic = 'force-dynamic';
-export const runtime = 'nodejs';
 import { whitepapers } from '@/lib/cms/api';
 import { WhitepaperSchema } from '@/lib/cms/types';
 import { z } from 'zod';
-import { sanitizeArticleContent, sanitizeTitle, sanitizeTrackingScript } from '@/lib/utils/sanitize';
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,23 +24,8 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error('❌ Whitepapers API Error:', error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error?.message || 'Failed to fetch whitepapers',
-        details: process.env.NODE_ENV === 'development' ? {
-          message: error?.message,
-          code: error?.code,
-          detail: error?.detail,
-          hint: error?.hint
-        } : undefined
-      },
-      { 
-        status: 500, 
-        headers: { 
-          'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*' 
-        } 
-      }
+      { success: false, error: error?.message || 'Failed to fetch whitepapers' },
+      { status: 500, headers: { 'Access-Control-Allow-Origin': '*' } }
     );
   }
 }
@@ -66,31 +46,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = WhitepaperSchema.parse(body);
     
-    // SECURITY: Sanitize HTML content before storing
-    const sanitized = {
-      ...validated,
-      title: sanitizeTitle(validated.title),
-      excerpt: sanitizeArticleContent(validated.excerpt),
-      description: sanitizeArticleContent(validated.description),
-      content: sanitizeArticleContent(validated.content),
-      meta_title: sanitizeTitle(validated.meta_title),
-      meta_description: sanitizeArticleContent(validated.meta_description),
-      og_title: sanitizeTitle(validated.og_title),
-      og_description: sanitizeArticleContent(validated.og_description),
-      // Note: custom_tracking_script should ideally be disabled, but if it exists, sanitize it
-      custom_tracking_script: validated.custom_tracking_script 
-        ? sanitizeTrackingScript(validated.custom_tracking_script) 
-        : undefined,
-    };
-    
-    if (!sanitized.slug && sanitized.title) {
-      sanitized.slug = sanitizeTitle(sanitized.title)
+    if (!validated.slug && validated.title) {
+      validated.slug = validated.title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
     }
     
-    const result = await whitepapers.create(sanitized);
+    const result = await whitepapers.create(validated);
     const newId = (result as any).row?.id || (result as any).lastInsertRowid;
     const createdItem = (result as any).row || { id: newId, ...validated };
     

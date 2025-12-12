@@ -1,27 +1,13 @@
-import db, { query, execute } from '../db';
-import type { BlogPost, TeamMember, Page, Testimonial, JobPosting, Ebook, CaseStudy, Whitepaper, Lead, Category } from './types';
+import db from '../db';
+import type { BlogPost, Service, TeamMember, Page, Testimonial, JobPosting, Ebook, CaseStudy, Whitepaper, Lead, Category } from './types';
 
 // Blog Posts
 export const blogPosts = {
   getAll: async (published = false) => {
-    try {
-      const query = published 
-        ? 'SELECT * FROM blog_posts WHERE published = true ORDER BY publish_date DESC'
-        : 'SELECT * FROM blog_posts ORDER BY created_at DESC';
-      console.log('📝 Executing query:', query);
-      const result = await db.prepare(query).all();
-      console.log('📝 Query result:', result?.length || 0, 'posts');
-      return result || [];
-    } catch (error: any) {
-      console.error('❌ Error in blogPosts.getAll:', error);
-      console.error('Error details:', {
-        message: error?.message,
-        code: error?.code,
-        detail: error?.detail,
-        hint: error?.hint
-      });
-      throw error;
-    }
+    const query = published 
+      ? 'SELECT * FROM blog_posts WHERE published = true ORDER BY publish_date DESC'
+      : 'SELECT * FROM blog_posts ORDER BY created_at DESC';
+    return await db.prepare(query).all();
   },
   
   getBySlug: async (slug: string) => {
@@ -41,39 +27,16 @@ export const blogPosts = {
     }
   },
   
-  create: async (post: Omit<BlogPost, 'id'> | any) => {
+  create: async (post: Omit<BlogPost, 'id'>) => {
     const stmt = db.prepare(`
-      INSERT INTO blog_posts (
-        slug, title, excerpt, content, author, featured_image, category, tags, 
-        published, publish_date, scheduled_publish_date,
-        meta_title, meta_description, meta_keywords, canonical_url,
-        og_title, og_description, og_image, og_type, schema_markup
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO blog_posts (slug, title, excerpt, content, author, featured_image, category, tags, published, publish_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       RETURNING *
     `);
     return await stmt.run(
-      post.slug, 
-      post.title, 
-      post.excerpt || '', 
-      post.content || '', 
-      post.author || '', 
-      post.featured_image || '', 
-      post.category || '', 
-      post.tags || '', 
-      post.published || false, 
-      post.publish_date || new Date().toISOString(),
-      post.scheduled_publish_date || null,
-      // SEO Fields
-      post.meta_title || null,
-      post.meta_description || null,
-      post.meta_keywords || null,
-      post.canonical_url || null,
-      post.og_title || null,
-      post.og_description || null,
-      post.og_image || null,
-      post.og_type || 'article',
-      post.schema_markup || null
+      post.slug, post.title, post.excerpt || '', post.content || '', 
+      post.author || '', post.featured_image || '', post.category || '', 
+      post.tags || '', post.published || false, post.publish_date || new Date().toISOString()
     );
   },
   
@@ -91,53 +54,77 @@ export const blogPosts = {
   },
 };
 
+// Services
+export const services = {
+  getAll: async (published = false) => {
+    const query = published 
+      ? 'SELECT * FROM services WHERE published = true ORDER BY created_at DESC'
+      : 'SELECT * FROM services ORDER BY created_at DESC';
+    return await db.prepare(query).all();
+  },
+  
+  getBySlug: async (slug: string) => {
+    return await db.prepare('SELECT * FROM services WHERE slug = $1').get(slug);
+  },
+  
+  create: async (service: Omit<Service, 'id'>) => {
+    const stmt = db.prepare(`
+      INSERT INTO services (slug, title, description, content, icon, featured_image, price, features, published)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *
+    `);
+    return await stmt.run(
+      service.slug, service.title, service.description || '', service.content || '',
+      service.icon || '', service.featured_image || '', service.price || '',
+      service.features || '', service.published || false
+    );
+  },
+  
+  update: async (id: number, service: Partial<Service>) => {
+    const fields = Object.keys(service).filter(k => k !== 'id');
+    const setClause = fields.map((k, i) => `${k} = $${i + 1}`).join(', ');
+    const values = fields.map(field => service[field as keyof Service]);
+    const stmt = db.prepare(`UPDATE services SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${fields.length + 1} RETURNING *`);
+    return await stmt.run(...values, id);
+  },
+  
+  delete: async (id: number) => {
+    return await db.prepare('DELETE FROM services WHERE id = $1').run(id);
+  },
+};
+
 // Team Members
 export const teamMembers = {
   getAll: async (published = false) => {
-    const sqlQuery = published 
+    const query = published 
       ? 'SELECT * FROM team_members WHERE published = true ORDER BY order_index ASC'
       : 'SELECT * FROM team_members ORDER BY order_index ASC';
-    const result = await query(sqlQuery);
-    return result.rows || [];
+    return await db.prepare(query).all();
   },
   
   create: async (member: Omit<TeamMember, 'id'>) => {
-    try {
-      const result = await execute(`
-        INSERT INTO team_members (name, position, qualification, bio, image, email, linkedin, twitter, order_index, published)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        RETURNING *
-      `, [
-        member.name, member.position || '', member.qualification || '', member.bio || '', member.image || '',
-        member.email || '', member.linkedin || '', member.twitter || '',
-        member.order_index || 0, member.published || false
-      ]);
-      return result.rows?.[0] || result.row || result;
-    } catch (error: any) {
-      // Check if qualification column doesn't exist
-      if (error?.message?.includes('qualification') || error?.message?.includes('column') && error?.message?.includes('does not exist')) {
-        throw new Error(`Database column 'qualification' does not exist. Please run the migration: ALTER TABLE team_members ADD COLUMN qualification TEXT;`);
-      }
-      throw error;
-    }
+    const stmt = db.prepare(`
+      INSERT INTO team_members (name, position, bio, image, email, linkedin, twitter, order_index, published)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *
+    `);
+    return await stmt.run(
+      member.name, member.position || '', member.bio || '', member.image || '',
+      member.email || '', member.linkedin || '', member.twitter || '',
+      member.order_index || 0, member.published || false
+    );
   },
   
   update: async (id: number, member: Partial<TeamMember>) => {
     const fields = Object.keys(member).filter(k => k !== 'id');
-    if (fields.length === 0) {
-      return { rows: [] };
-    }
     const setClause = fields.map((k, i) => `${k} = $${i + 1}`).join(', ');
     const values = fields.map(field => member[field as keyof TeamMember]);
-    const result = await execute(
-      `UPDATE team_members SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${fields.length + 1} RETURNING *`,
-      [...values, id]
-    );
-    return result.rows?.[0] || result.row || result;
+    const stmt = db.prepare(`UPDATE team_members SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${fields.length + 1} RETURNING *`);
+    return await stmt.run(...values, id);
   },
   
   delete: async (id: number) => {
-    return await execute('DELETE FROM team_members WHERE id = $1', [id]);
+    return await db.prepare('DELETE FROM team_members WHERE id = $1').run(id);
   },
 };
 

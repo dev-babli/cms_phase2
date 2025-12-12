@@ -5,11 +5,10 @@ import { z } from 'zod';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params;
-    const item = await categories.getById(parseInt(id));
+    const item = await categories.getById(parseInt(params.id));
     if (!item) {
       return NextResponse.json(
         { success: false, error: 'Category not found' },
@@ -30,13 +29,12 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params;
     const body = await request.json();
     const validated = CategorySchema.partial().parse(body);
-    const result = await categories.update(parseInt(id), validated);
+    const result = await categories.update(parseInt(params.id), validated);
     
     return NextResponse.json(
       { success: true, data: (result as any).row || result },
@@ -58,11 +56,10 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
-    const { id } = await params;
-    await categories.delete(parseInt(id));
+    await categories.delete(parseInt(params.id));
     return NextResponse.json(
       { success: true },
       { headers: { 'Access-Control-Allow-Origin': '*' } }

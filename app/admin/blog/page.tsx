@@ -11,7 +11,6 @@ export default function BlogList() {
     const [posts, setPosts] = useState<BlogPost[]>([]);
     const [loading, setLoading] = useState(true);
     const [authenticated, setAuthenticated] = useState(false);
-    const [userRole, setUserRole] = useState<string>('viewer');
 
     useEffect(() => {
         checkAuth();
@@ -22,25 +21,12 @@ export default function BlogList() {
             const res = await fetch("/api/auth/check");
             if (res.ok) {
                 setAuthenticated(true);
-                fetchUserRole();
                 fetchPosts();
             } else {
                 router.push("/auth/login");
             }
         } catch (error) {
             router.push("/auth/login");
-        }
-    };
-
-    const fetchUserRole = async () => {
-        try {
-            const res = await fetch("/api/auth/me");
-            const data = await res.json();
-            if (data.success && data.data?.user) {
-                setUserRole(data.data.user.role || 'viewer');
-            }
-        } catch (error) {
-            console.error("Failed to fetch user role:", error);
         }
     };
 
@@ -71,29 +57,6 @@ export default function BlogList() {
         }
     };
 
-    const handleApprove = async (id: number) => {
-        if (!confirm("Approve and publish this post?")) return;
-
-        try {
-            const res = await fetch(`/api/cms/blog/${id}/approve`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ approve: true }),
-            });
-
-            const data = await res.json();
-            if (res.ok && data.success) {
-                alert(data.message || "Post approved and published!");
-                fetchPosts();
-            } else {
-                alert(data.error || "Failed to approve post");
-            }
-        } catch (error) {
-            console.error("Failed to approve post:", error);
-            alert("Error approving post");
-        }
-    };
-
     if (!authenticated || loading) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-50 to-white flex items-center justify-center">
@@ -112,7 +75,7 @@ export default function BlogList() {
                 <div className="max-w-7xl mx-auto px-6 py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
-                            <Link
+                            <Link 
                                 href="/admin"
                                 className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors group"
                             >
@@ -162,8 +125,8 @@ export default function BlogList() {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {posts.map((post) => (
-                            <div
-                                key={post.id}
+                            <div 
+                                key={post.id} 
                                 className="group premium-card-gradient overflow-hidden hover-lift"
                             >
                                 {/* Featured Image */}
@@ -174,21 +137,16 @@ export default function BlogList() {
                                             alt={post.title}
                                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                         />
-                                        <div className="absolute top-4 right-4 flex gap-2">
+                                        <div className="absolute top-4 right-4">
                                             <span
-                                                className={`px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-sm border ${post.published
+                                                className={`px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-sm border ${
+                                                    post.published
                                                         ? "bg-green-500/90 text-white border-green-400"
                                                         : "bg-yellow-500/90 text-white border-yellow-400"
-                                                    }`}
+                                                }`}
                                             >
                                                 {post.published ? "Published" : "Draft"}
                                             </span>
-                                            {/* Show "Pending Review" badge for unpublished posts when editor/admin */}
-                                            {!post.published && (userRole === 'editor' || userRole === 'admin') && (
-                                                <span className="px-3 py-1 rounded-full text-xs font-semibold backdrop-blur-sm bg-orange-500/90 text-white border border-orange-400">
-                                                    Pending Review
-                                                </span>
-                                            )}
                                         </div>
                                     </div>
                                 )}
@@ -229,14 +187,14 @@ export default function BlogList() {
                                     </div>
 
                                     {/* Actions */}
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <Link
+                                    <div className="flex items-center gap-2">
+                                        <Link 
                                             href={`/admin/blog/edit/${post.id}`}
-                                            className="flex-1 min-w-[100px]"
+                                            className="flex-1"
                                         >
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
+                                            <Button 
+                                                variant="outline" 
+                                                size="sm" 
                                                 className="w-full border-slate-300 hover:border-blue-500 hover:text-blue-600 hover:bg-blue-50"
                                             >
                                                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -245,29 +203,14 @@ export default function BlogList() {
                                                 Edit
                                             </Button>
                                         </Link>
-
-                                        {/* Approve button - only for editors/admins on unpublished posts */}
-                                        {!post.published && (userRole === 'editor' || userRole === 'admin') && (
-                                            <Button
-                                                size="sm"
-                                                onClick={() => handleApprove(post.id!)}
-                                                className="flex-1 min-w-[100px] bg-green-600 hover:bg-green-700 text-white"
-                                            >
-                                                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                                Approve
-                                            </Button>
-                                        )}
-
-                                        <Link
-                                            href={`/blog/${post.slug}`}
+                                        <Link 
+                                            href={`/blog/${post.slug}`} 
                                             target="_blank"
-                                            className="flex-1 min-w-[100px]"
+                                            className="flex-1"
                                         >
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
+                                            <Button 
+                                                variant="outline" 
+                                                size="sm" 
                                                 className="w-full border-slate-300 hover:border-green-500 hover:text-green-600 hover:bg-green-50"
                                             >
                                                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
