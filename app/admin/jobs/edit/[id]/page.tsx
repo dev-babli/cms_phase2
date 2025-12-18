@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import type { JobPosting } from "@/lib/cms/types";
 
 export default function EditJobPage() {
@@ -161,35 +162,32 @@ export default function EditJobPage() {
 
             <div>
               <label className={labelClass}>Description</label>
-              <textarea
-                className={textareaClass}
-                name="description"
-                value={job.description ?? ""}
-                onChange={handleChange}
-                rows={4}
-              />
+              <div className="mt-2 border rounded-lg">
+                <RichTextEditor
+                  content={job.description || ""}
+                  onChange={(content) => setJob((prev) => prev ? { ...prev, description: content } : null)}
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Requirements</label>
-                <textarea
-                  className={textareaClass}
-                  name="requirements"
-                  value={job.requirements ?? ""}
-                  onChange={handleChange}
-                  rows={4}
-                />
+                <div className="mt-2 border rounded-lg">
+                  <RichTextEditor
+                    content={job.requirements || ""}
+                    onChange={(content) => setJob((prev) => prev ? { ...prev, requirements: content } : null)}
+                  />
+                </div>
               </div>
               <div>
                 <label className={labelClass}>Skills</label>
-                <textarea
-                  className={textareaClass}
-                  name="skills"
-                  value={job.skills ?? ""}
-                  onChange={handleChange}
-                  rows={4}
-                />
+                <div className="mt-2 border rounded-lg">
+                  <RichTextEditor
+                    content={job.skills || ""}
+                    onChange={(content) => setJob((prev) => prev ? { ...prev, skills: content } : null)}
+                  />
+                </div>
               </div>
             </div>
 
@@ -229,12 +227,50 @@ export default function EditJobPage() {
               <Button
                 type="button"
                 variant="outline"
+                onClick={() => {
+                  const previewUrl = `/admin/jobs/preview/${job.slug || job.id}`;
+                  window.open(previewUrl, '_blank');
+                }}
+              >
+                Preview
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async (e) => {
+                  e.preventDefault();
+                  if (!job) return;
+                  setSaving(true);
+                  try {
+                    const res = await fetch(`/api/cms/jobs/${job.id}`, {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ ...job, published: false }),
+                    });
+                    if (res.ok) {
+                      alert("Draft saved successfully!");
+                    } else {
+                      alert("Failed to save draft");
+                    }
+                  } catch (error) {
+                    alert("Error saving draft");
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Draft"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => router.push("/admin/jobs")}
               >
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save Changes"}
+                {saving ? "Saving..." : job?.published ? "Update Published" : "Publish"}
               </Button>
             </div>
           </form>

@@ -77,6 +77,85 @@
     letter-spacing: -0.02em;
   }
 
+  h1 { font-size: 2.5rem; line-height: 1.2; }
+  h2 { font-size: 2rem; line-height: 1.3; }
+  h3 { font-size: 1.75rem; line-height: 1.4; }
+  h4 { font-size: 1.5rem; line-height: 1.4; }
+  h5 { font-size: 1.25rem; line-height: 1.5; }
+  h6 { font-size: 1.125rem; line-height: 1.5; }
+
+  /* TipTap Editor Styles */
+  .ProseMirror {
+    @apply outline-none;
+  }
+
+  .ProseMirror ul,
+  .ProseMirror ol {
+    @apply pl-6 my-4;
+  }
+
+  .ProseMirror ul {
+    @apply list-disc;
+  }
+
+  .ProseMirror ol {
+    @apply list-decimal;
+  }
+
+  .ProseMirror li {
+    @apply my-1;
+  }
+
+  .ProseMirror li p {
+    @apply inline;
+    margin: 0;
+  }
+
+  .ProseMirror ul[data-type="taskList"] {
+    @apply list-none pl-0;
+  }
+
+  .ProseMirror ul[data-type="taskList"] li {
+    @apply flex items-start;
+  }
+
+  .ProseMirror ul[data-type="taskList"] li > label {
+    @apply flex-1;
+  }
+
+  .ProseMirror img {
+    @apply max-w-full h-auto rounded-lg;
+  }
+
+  .ProseMirror img[style*="float: left"] {
+    @apply mr-4 mb-2;
+  }
+
+  .ProseMirror img[style*="float: right"] {
+    @apply ml-4 mb-2;
+  }
+
+  .ProseMirror img[style*="margin: 0 auto"] {
+    @apply block mx-auto;
+  }
+
+  /* Text Alignment */
+  .ProseMirror [style*="text-align: left"] {
+    text-align: left;
+  }
+
+  .ProseMirror [style*="text-align: center"] {
+    text-align: center;
+  }
+
+  .ProseMirror [style*="text-align: right"] {
+    text-align: right;
+  }
+
+  .ProseMirror [style*="text-align: justify"] {
+    text-align: justify;
+  }
+
   /* Smooth scrollbar */
   ::-webkit-scrollbar {
     width: 8px;

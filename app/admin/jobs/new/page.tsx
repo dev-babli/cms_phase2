@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { RichTextEditor } from "@/components/cms/rich-text-editor";
 import type { JobPosting } from "@/lib/cms/types";
 
 const defaultJob: Partial<JobPosting> = {
@@ -148,36 +149,33 @@ export default function NewJobPage() {
             </div>
 
             <div>
-              <label className={labelClass}>Description</label>
-              <textarea
-                className={textareaClass}
-                name="description"
-                value={job.description}
-                onChange={handleChange}
-                rows={4}
-              />
+                <label className={labelClass}>Description</label>
+                <div className="mt-2 border rounded-lg">
+                  <RichTextEditor
+                    content={job.description || ""}
+                    onChange={(content) => setJob((prev) => ({ ...prev, description: content }))}
+                  />
+                </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Requirements</label>
-                <textarea
-                  className={textareaClass}
-                  name="requirements"
-                  value={job.requirements}
-                  onChange={handleChange}
-                  rows={4}
-                />
+                <div className="mt-2 border rounded-lg">
+                  <RichTextEditor
+                    content={job.requirements || ""}
+                    onChange={(content) => setJob((prev) => ({ ...prev, requirements: content }))}
+                  />
+                </div>
               </div>
               <div>
                 <label className={labelClass}>Skills</label>
-                <textarea
-                  className={textareaClass}
-                  name="skills"
-                  value={job.skills}
-                  onChange={handleChange}
-                  rows={4}
-                />
+                <div className="mt-2 border rounded-lg">
+                  <RichTextEditor
+                    content={job.skills || ""}
+                    onChange={(content) => setJob((prev) => ({ ...prev, skills: content }))}
+                  />
+                </div>
               </div>
             </div>
 
@@ -215,11 +213,53 @@ export default function NewJobPage() {
             </div>
 
             <div className="flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const previewUrl = `/admin/jobs/preview/${job.slug || 'new'}`;
+                  window.open(previewUrl, '_blank');
+                }}
+                disabled={!job.slug && !job.title}
+              >
+                Preview
+              </Button>
               <Link href="/admin/jobs">
                 <Button type="button" variant="outline">
                   Cancel
                 </Button>
               </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async (e) => {
+                  e.preventDefault();
+                  setSaving(true);
+                  try {
+                    const payload = {
+                      ...job,
+                      categories: job.categories?.trim(),
+                      slug: job.slug?.trim() || job.title?.toLowerCase().replace(/\s+/g, "-"),
+                      published: false,
+                    };
+                    const res = await fetch("/api/cms/jobs", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(payload),
+                    });
+                    if (res.ok) {
+                      router.push("/admin/jobs");
+                    }
+                  } catch (error) {
+                    console.error("Failed to save draft:", error);
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Draft"}
+              </Button>
               <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : "Create Job"}
               </Button>

@@ -20,6 +20,11 @@ export default function EditBlogPost({ params }: PageProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [metadata, setMetadata] = useState<{ authors: string[]; categories: string[]; tags: string[] }>({
+        authors: [],
+        categories: [],
+        tags: [],
+    });
     const [formData, setFormData] = useState({
         title: "",
         slug: "",
@@ -34,6 +39,15 @@ export default function EditBlogPost({ params }: PageProps) {
 
     useEffect(() => {
         fetchPost();
+        // Fetch metadata for dropdowns
+        fetch('/api/cms/blog/metadata')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    setMetadata(data.data);
+                }
+            })
+            .catch(console.error);
     }, []);
 
     const fetchPost = async () => {
@@ -147,30 +161,61 @@ export default function EditBlogPost({ params }: PageProps) {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                     <Label htmlFor="author">Author</Label>
-                                    <Input
-                                        id="author"
-                                        value={formData.author}
-                                        onChange={(e) =>
-                                            setFormData({ ...formData, author: e.target.value })
-                                        }
-                                        className="mt-2"
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            id="author"
+                                            list="authors-list-edit"
+                                            value={formData.author}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, author: e.target.value })
+                                            }
+                                            className="mt-2"
+                                        />
+                                        <datalist id="authors-list-edit">
+                                            {metadata.authors.map((author) => (
+                                                <option key={author} value={author} />
+                                            ))}
+                                        </datalist>
+                                    </div>
+                                    {metadata.authors.length > 0 && (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            Select from existing or type new
+                                        </p>
+                                    )}
                                 </div>
                                 <div>
                                     <Label htmlFor="category">Category</Label>
-                                    <Input
-                                        id="category"
-                                        value={formData.category}
-                                        onChange={(e) =>
-                                            setFormData({ ...formData, category: e.target.value })
-                                        }
-                                        className="mt-2"
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            id="category"
+                                            list="categories-list-edit"
+                                            value={formData.category}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, category: e.target.value })
+                                            }
+                                            className="mt-2"
+                                        />
+                                        <datalist id="categories-list-edit">
+                                            {metadata.categories.map((category) => (
+                                                <option key={category} value={category} />
+                                            ))}
+                                        </datalist>
+                                    </div>
+                                    {metadata.categories.length > 0 && (
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            Select from existing or type new
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
                             <div>
-                                <Label htmlFor="featured_image">Featured Image URL</Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="featured_image">Featured Image URL</Label>
+                                    <span className="text-xs text-muted-foreground">
+                                        Recommended: 1200x630px (1.91:1 ratio)
+                                    </span>
+                                </div>
                                 <Input
                                     id="featured_image"
                                     value={formData.featured_image}
@@ -194,15 +239,28 @@ export default function EditBlogPost({ params }: PageProps) {
 
                             <div>
                                 <Label htmlFor="tags">Tags (comma-separated)</Label>
-                                <Input
-                                    id="tags"
-                                    value={formData.tags}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, tags: e.target.value })
-                                    }
-                                    placeholder="ai, machine-learning, technology"
-                                    className="mt-2"
-                                />
+                                <div className="relative">
+                                    <Input
+                                        id="tags"
+                                        list="tags-list-edit"
+                                        value={formData.tags}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, tags: e.target.value })
+                                        }
+                                        placeholder="ai, machine-learning, technology"
+                                        className="mt-2"
+                                    />
+                                    <datalist id="tags-list-edit">
+                                        {metadata.tags.map((tag) => (
+                                            <option key={tag} value={tag} />
+                                        ))}
+                                    </datalist>
+                                </div>
+                                {metadata.tags.length > 0 && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                        Comma-separated. Select from existing or type new
+                                    </p>
+                                )}
                             </div>
 
                             <div className="flex items-center space-x-2">
@@ -220,12 +278,51 @@ export default function EditBlogPost({ params }: PageProps) {
 
                             <div className="flex items-center gap-4 pt-6 border-t">
                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="lg"
+                                    onClick={() => {
+                                        const previewUrl = `/admin/blog/preview/${formData.slug || unwrappedParams.id}`;
+                                        window.open(previewUrl, '_blank');
+                                    }}
+                                >
+                                    Preview
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="lg"
+                                    onClick={async (e) => {
+                                        e.preventDefault();
+                                        setSaving(true);
+                                        try {
+                                            const res = await fetch(`/api/cms/blog/${unwrappedParams.id}`, {
+                                                method: "PUT",
+                                                headers: { "Content-Type": "application/json" },
+                                                body: JSON.stringify({ ...formData, published: false }),
+                                            });
+                                            if (res.ok) {
+                                                alert("Draft saved successfully!");
+                                            } else {
+                                                alert("Failed to save draft");
+                                            }
+                                        } catch (error) {
+                                            alert("Error saving draft");
+                                        } finally {
+                                            setSaving(false);
+                                        }
+                                    }}
+                                    disabled={saving}
+                                >
+                                    {saving ? "Saving..." : "Save Draft"}
+                                </Button>
+                                <Button
                                     type="submit"
                                     size="lg"
                                     disabled={saving}
                                     className="premium-button"
                                 >
-                                    {saving ? "Saving..." : "Save Changes"}
+                                    {saving ? "Saving..." : formData.published ? "Update Published" : "Publish"}
                                 </Button>
                                 <Link href="/admin/blog">
                                     <Button type="button" variant="outline" size="lg">

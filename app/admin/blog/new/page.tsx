@@ -15,6 +15,11 @@ export default function NewBlogPost() {
     const [loading, setLoading] = useState(false);
     const [uploadingImage, setUploadingImage] = useState(false);
     const [user, setUser] = useState<any>(null);
+    const [metadata, setMetadata] = useState<{ authors: string[]; categories: string[]; tags: string[] }>({
+        authors: [],
+        categories: [],
+        tags: [],
+    });
     const [formData, setFormData] = useState({
         title: "",
         slug: "",
@@ -24,7 +29,7 @@ export default function NewBlogPost() {
         featured_image: "",
         category: "",
         tags: "",
-        published: true, // Default to published so posts show up immediately
+        published: false, // Default to draft
     });
 
     useEffect(() => {
@@ -35,6 +40,16 @@ export default function NewBlogPost() {
                 if (data.success) {
                     setUser(data.data.user);
                     setFormData(prev => ({ ...prev, author: data.data.user.name }));
+                }
+            })
+            .catch(console.error);
+
+        // Fetch metadata for dropdowns
+        fetch('/api/cms/blog/metadata')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    setMetadata(data.data);
                 }
             })
             .catch(console.error);
@@ -64,7 +79,7 @@ export default function NewBlogPost() {
                     ...formData,
                     title: formData.title.trim(),
                     slug: formData.slug.trim(),
-                    publish_date: new Date().toISOString(),
+                    publish_date: formData.published ? new Date().toISOString() : undefined,
                 }),
             });
 
@@ -181,12 +196,35 @@ export default function NewBlogPost() {
                             <Button
                                 type="button"
                                 variant="outline"
+                                onClick={() => {
+                                    const previewUrl = `/admin/blog/preview/${formData.slug || 'new'}`;
+                                    window.open(previewUrl, '_blank');
+                                }}
+                                disabled={!formData.slug && !formData.title}
+                            >
+                                Preview
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
                                 onClick={() => router.push("/admin/blog")}
                             >
                                 Cancel
                             </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    setFormData(prev => ({ ...prev, published: false }));
+                                    await handleSubmit(e as any);
+                                }}
+                                disabled={loading}
+                            >
+                                {loading ? "Saving..." : "Save Draft"}
+                            </Button>
                             <Button onClick={handleSubmit} disabled={loading}>
-                                {loading ? "Publishing..." : formData.published ? "Publish" : "Save Draft"}
+                                {loading ? "Publishing..." : "Publish"}
                             </Button>
                         </div>
                     </div>
@@ -230,7 +268,12 @@ export default function NewBlogPost() {
 
                         {/* Featured Image */}
                         <div className="space-y-3">
-                            <Label className="text-sm font-medium">Featured Image</Label>
+                            <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">Featured Image</Label>
+                                <span className="text-xs text-muted-foreground">
+                                    Recommended: 1200x630px (1.91:1 ratio)
+                                </span>
+                            </div>
 
                             {formData.featured_image ? (
                                 <div className="space-y-3">
@@ -371,30 +414,72 @@ export default function NewBlogPost() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label className="text-sm">Author</Label>
-                                    <Input
-                                        value={formData.author}
-                                        onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                                        placeholder="Your name"
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            list="authors-list"
+                                            value={formData.author}
+                                            onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+                                            placeholder="Your name"
+                                            className="pr-8"
+                                        />
+                                        <datalist id="authors-list">
+                                            {metadata.authors.map((author) => (
+                                                <option key={author} value={author} />
+                                            ))}
+                                        </datalist>
+                                    </div>
+                                    {metadata.authors.length > 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Select from existing or type new
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="space-y-2">
                                     <Label className="text-sm">Category</Label>
-                                    <Input
-                                        value={formData.category}
-                                        onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                        placeholder="Technology, AI, etc."
-                                    />
+                                    <div className="relative">
+                                        <Input
+                                            list="categories-list"
+                                            value={formData.category}
+                                            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                                            placeholder="Technology, AI, etc."
+                                            className="pr-8"
+                                        />
+                                        <datalist id="categories-list">
+                                            {metadata.categories.map((category) => (
+                                                <option key={category} value={category} />
+                                            ))}
+                                        </datalist>
+                                    </div>
+                                    {metadata.categories.length > 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Select from existing or type new
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
                             <div className="space-y-2">
                                 <Label className="text-sm">Tags</Label>
-                                <Input
-                                    value={formData.tags}
-                                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                                    placeholder="ai, machine-learning, technology"
-                                />
+                                <div className="relative">
+                                    <Input
+                                        list="tags-list"
+                                        value={formData.tags}
+                                        onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                                        placeholder="ai, machine-learning, technology"
+                                        className="pr-8"
+                                    />
+                                    <datalist id="tags-list">
+                                        {metadata.tags.map((tag) => (
+                                            <option key={tag} value={tag} />
+                                        ))}
+                                    </datalist>
+                                </div>
+                                {metadata.tags.length > 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Comma-separated. Select from existing or type new
+                                    </p>
+                                )}
                             </div>
                         </div>
 
